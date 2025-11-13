@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador de Monto</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #000;
+      color: #fff;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    h1 {
+      color: #fff;
+      margin-bottom: 10px;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      opacity: 0.7;
+    }
+
+    #total {
+      font-size: 5rem;
+      color: #fff;
+      font-weight: 700;
+      margin: 30px 0;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .input-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      opacity: 0.6;
+      transition: opacity 0.3s ease;
+    }
+
+    .input-container:hover {
+      opacity: 1;
+    }
+
+    input {
+      padding: 8px 12px;
+      font-size: 1rem;
+      width: 220px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      background: #111;
+      color: #ccc;
+      text-align: right;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: #00ffaa;
+      color: #fff;
+    }
+
+    button {
+      padding: 8px 14px;
+      font-size: 1rem;
+      background: #222;
+      color: #aaa;
+      border: 1px solid #333;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #111;
+      color: #00ffaa;
+      border-color: #00ffaa;
+    }
+
+    #undo-btn:hover {
+      color: #ff3366;
+      border-color: #ff3366;
+    }
+
+    /* Ícono editar muy discreto */
+    #edit-btn {
+      background: transparent;
+      color: #555;
+      font-size: 1.3rem;
+      padding: 4px 8px;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    #edit-btn:hover {
+      color: #00ffaa;
+      transform: scale(1.1);
+    }
+
+    /* === MODAL === */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 100;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: #111;
+      padding: 25px 35px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+      animation: aparecer 0.3s ease;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal input {
+      width: 100%;
+      margin-top: 10px;
+      margin-bottom: 20px;
+    }
+
+    .modal button {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .close {
+      background: #ff0044;
+      color: #fff;
+    }
+
+    .close:hover {
+      background: #ff3366;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Contador de Monto</h1>
+  <div id="total">$9,609,289.91</div>
+
+  <div class="input-container">
+    <input type="text" id="monto" placeholder="Cantidad (ej. 1,000,000)">
+    <button onclick="sumarMonto()">Sumar</button>
+    <button id="undo-btn" onclick="deshacerUltimaSuma()">Deshacer</button>
+    <button id="edit-btn" onclick="abrirModal()" title="Editar monto total">✏️</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <h2>Editar monto total</h2>
+      <input type="text" id="editar" placeholder="Nuevo monto total (ej. 9,000,000)">
+      <button id="update-btn" onclick="actualizarMontoManual()">Actualizar</button>
+      <button class="close" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    let total = parseFloat(localStorage.getItem('total')) || 9609289.91;
+    let ultimoTotal = total;
+
+    const totalElemento = document.getElementById('total');
+    totalElemento.textContent = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+    function limpiarNumero(str) {
+      return parseFloat(str.replace(/,/g, ''));
+    }
+
+    function actualizarTotalVisualmente(valor) {
+      totalElemento.style.transform = 'translateY(-15px)';
+      totalElemento.style.opacity = '0';
+      setTimeout(() => {
+        totalElemento.textContent = `$${valor.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+        totalElemento.style.transform = 'translateY(0)';
+        totalElemento.style.opacity = '1';
+      }, 200);
+    }
+
+    function guardarTotal() {
+      localStorage.setItem('total', total);
+    }
+
+    function sumarMonto() {
+      const input = document.getElementById('monto');
+      const valor = limpiarNumero(input.value);
+
+      if (!isNaN(valor) && valor > 0) {
+        ultimoTotal = total;
+        total += valor;
+        actualizarTotalVisualmente(total);
+        guardarTotal();
+        input.value = '';
+      } else {
+        alert('Por favor, ingresa un número válido.');
+      }
+    }
+
+    function deshacerUltimaSuma() {
+      if (ultimoTotal !== total) {
+        total = ultimoTotal;
+        actualizarTotalVisualmente(total);
+        guardarTotal();
+      } else {
+        alert('No hay ninguna suma reciente para deshacer.');
+      }
+    }
+
+    function abrirModal() {
+      document.getElementById('modal').style.display = 'flex';
+    }
+
+    function cerrarModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    function actualizarMontoManual() {
+      const input = document.getElementById('editar');
+      const valor = limpiarNumero(input.value);
+
+      if (!isNaN(valor) && valor >= 0) {
+        ultimoTotal = total;
+        total = valor;
+        actualizarTotalVisualmente(total);
+        guardarTotal();
+        input.value = '';
+        cerrarModal();
+      } else {
+        alert('Por favor, ingresa un monto válido.');
+      }
+    }
+
+    // Formateo automático con comas
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('input', (e) => {
+        let valor = e.target.value.replace(/,/g, '');
+        if (!isNaN(valor) && valor !== '') {
+          e.target.value = parseFloat(valor).toLocaleString('en-US');
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
